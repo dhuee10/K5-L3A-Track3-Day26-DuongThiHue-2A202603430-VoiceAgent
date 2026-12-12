@@ -34,6 +34,16 @@ def test_project_eval_set_meets_accuracy(base_env):
     assert accuracy(results) >= MIN_EVAL_ACCURACY, f"Sai: {failed}"
 
 
+def test_project_submission_sizes_and_out_of_scope(base_env):
+    env = {**base_env, "KNOWLEDGE_PATH": str(ROOT / "knowledge" / "faq.md")}
+    cfg = load_config(env)
+    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    cases = load_cases(EVAL_PATH)
+    assert len(kb) >= 15
+    assert len(cases) >= 15
+    assert sum(c.expect is None for c in cases) >= 3
+
+
 def test_example_submission_stays_correct(base_env):
     """Bài mẫu trong docs/examples phải luôn đúng với code hiện tại."""
     examples = ROOT / "docs" / "examples"
