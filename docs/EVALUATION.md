@@ -30,22 +30,32 @@ phạm vi và trạng thái lượt bị ngắt. Cần kiểm tra lại transcri
 | Trả lời đúng tài liệu (trong phạm vi) | 22/22 retrieval offline |
 | Từ chối đúng (ngoài phạm vi) | 5/5 retrieval offline |
 | Câu bịa thông tin | 0 câu trong kết quả retrieval offline |
-| Lỗi STT (nghe sai làm hỏng câu trả lời) | Chưa chạy bằng giọng |
-| Latency trung bình (s) | 15.334 giây trong 2 cặp lượt đã ghép |
-| Latency p90 (s) | 22.647 giây trong 2 cặp lượt đã ghép |
+| Lỗi STT (nghe sai làm hỏng câu trả lời) | Phổ biến với Whisper `base`; chưa chạy đủ 27 câu bằng giọng |
+| Latency trung bình (s) | 16.765 giây trong 24 cặp lượt (7 phiên live) |
+| Latency p90 (s) | 25.338 giây trong 24 cặp lượt (7 phiên live) |
+
+Số latency lấy từ `voice-agent latency "logs/transcript-*.jsonl"`. Các chỉ số đúng/từ chối ở
+trên vẫn là retrieval offline. Chưa có lượt chạy đủ 27 câu bằng giọng.
 
 ## 4. Phân tích lỗi
 
-Ba nhóm rủi ro chưa xác nhận bằng giọng là:
+Các lỗi quan sát được trong transcript live (Whisper `base` + qwen2.5 7B + Piper):
 
-1. **STT nghe sai**: biến thể phát âm hoặc thiếu dấu có thể làm query retrieval kém chính xác.
-   Cách giảm là chuẩn hoá tiếng Việt trong engine tìm kiếm và thử lại câu ngắn nếu kết quả mơ hồ.
-2. **Retrieval trả nhầm heading**: một câu có từ chung nhiều mục có thể chọn sai mục.
+1. **STT nghe sai (lỗi chính)**: Whisper `base` nhận dạng tiếng Việt kém. Ví dụ phiên
+   `c02a424c`: "giá vàng hôm nay bao nhiêu" thành "Zá bàn hôm nay bàn yêu". Whisper còn sinh câu
+   ảo "Hãy subscribe cho kênh Ghiền Mì Gõ…" từ đoạn im lặng (phiên `a892ae96`, `a172ea46`).
+   Hướng sửa: đổi `STT_MODEL=small` hoặc lớn hơn, đổi lại STT cloud khi có quota, nói gần micro.
+2. **LLM không bám tài liệu**: phiên `04e8fb2a` bot trả lời "Con chó có 4 chân" mà không có
+   trong knowledge base. Một câu trả lời trong phiên `c02a424c` bị chèn chữ Hán. System prompt
+   đã thêm luật cấm hai trường hợp này; cần xác nhận lại bằng giọng.
+3. **Retrieval trả nhầm heading** (rủi ro, chưa thấy trong live): một câu có từ chung nhiều
+   mục có thể chọn sai mục.
    Hiện đã dùng IDF, heading nặng 1.0 và câu trả lời nặng 0.6; thử nghiệm offline cho thấy
    `KB_MIN_SCORE=0.2` tốt hơn 0.1 cho bộ câu hỏi này.
-3. **Ngắt lời và TTS**: stop secs quá nhỏ có thể cắt câu, còn giọng hoặc tốc độ không phù hợp
-   có thể làm người dùng nghe khó. Cần kiểm tra bằng micro và tai nghe với cấu hình
-   `VAD_STOP_SECS=0.6` nếu câu nói bị cắt.
+4. **Ngắt lượt (VAD) và độ trễ**: với `VAD_STOP_SECS=0.2`, 35/63 lượt người dùng nối tiếp một
+   lượt người dùng khác mà bot chưa trả lời. Latency khoảng 17 giây khiến người dùng nói lại khi
+   đang chờ, nên chưa tách được riêng phần lỗi do VAD. Nên thử `VAD_STOP_SECS=0.6`. 4 lượt bot
+   được ghi `interrupted=true`, tức barge-in hoạt động.
 
 ## 5. Bài nâng cao C — đo latency tự động
 
@@ -60,8 +70,9 @@ tính latency trung bình và p90. Câu chào không tham gia đo. Phần code c
 `tests/test_latency.py`.
 
 Kết quả trước/sau: trước khi có công cụ, repository không có lệnh tổng hợp latency. Sau khi
-có công cụ, latency có thể được tính từ log thực mà không cần nhập số thủ công. Chưa có
-transcript phiên mic thực trong repository nên không công bố số latency giả.
+có công cụ, latency được tính từ log thực mà không cần nhập số thủ công. Chạy trên 7 phiên
+mic thực ở máy local: 24 cặp lượt, trung bình 16.765s, p90 25.338s. Transcript không commit vào
+repository.
 
 ## 6. Bài nâng cao B — tool thời gian hiện tại
 
@@ -86,5 +97,5 @@ System prompt yêu cầu LLM dùng tool này khi người dùng hỏi giờ/th�
 - Cần nạp credit hoặc dùng key/provider có quota, sau đó chạy lại 27 câu bằng giọng.
 - Đã chuyển pipeline sang Ollama + Whisper + Piper. Phiên live `c02a424c` ghi
   câu trong phạm vi “Voice agent là gì?”, câu ngoài phạm vi “giá vàng hôm nay bao nhiêu”
-  và bật barge-in. Transcript thực cho phép tính latency `15.334s` trung bình,
-  p90 `22.647s`; chất lượng micro và độ trễ local vẫn cần cải thiện trước nộp.
+  và bật barge-in. Tính trên cả 7 phiên live: latency `16.765s` trung bình, p90 `25.338s`
+  (24 cặp lượt). Chất lượng STT và độ trễ local vẫn cần cải thiện trước khi nộp.

@@ -123,3 +123,6 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+    # Live transcripts showed qwen2.5 leaking Chinese and answering general trivia.
+    assert "tiếng Trung" in prompt
+    assert "kiến thức phổ thông" in prompt

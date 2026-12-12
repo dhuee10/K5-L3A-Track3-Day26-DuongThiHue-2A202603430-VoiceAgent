@@ -26,9 +26,9 @@ từ chối thay vì bịa.
 
 | Thành phần | Provider / model | Tham số chính | Lý do chọn |
 | --- | --- | --- | --- |
-| STT | OpenAI `gpt-4o-transcribe`; Deepgram `nova-3` là lựa chọn thay thế | `STT_PROVIDER`, `STT_MODEL` | Cấu hình mặc định dùng OpenAI để đồng nhất API key và code hỗ trợ provider thay thế |
-| LLM | OpenAI `gpt-4.1-mini`; Anthropic là lựa chọn thay thế | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | Mẫu nhỏ phù hợp demo; nhiệt độ thấp giữ câu trả lời ổn định |
-| TTS | OpenAI `gpt-realtime-2.1-mini` với giọng `marin`; Cartesia là lựa chọn thay thế | `TTS_PROVIDER`, `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng tiếng Việt ấm, tốc độ vừa phải; TTS streaming làm phản hồi đầu tiên sớm hơn |
+| STT | Whisper local `base` (faster-whisper, CPU int8); OpenAI/Deepgram là lựa chọn thay thế | `STT_PROVIDER=whisper`, `STT_MODEL=base` | Key OpenAI hết credit (HTTP 429) nên chuyển sang chạy local; `base` nhận dạng tiếng Việt kém, nên thử `small` |
+| LLM | Ollama `qwen2.5-7b-16k:latest`; OpenAI/Anthropic là lựa chọn thay thế | `LLM_TEMPERATURE=0.3`, `LLM_MAX_TOKENS=300` | Chạy local, không cần key; hỗ trợ function calling cho `search_knowledge` |
+| TTS | Piper `vi_VN-vais1000-medium`; OpenAI/Cartesia là lựa chọn thay thế | `TTS_SPEED=1.0` | Giọng tiếng Việt chạy offline, không tốn quota |
 | VAD / turn-taking | Silero VAD | `VAD_STOP_SECS=0.2`, `VAD_CONFIDENCE=0.7`, `ALLOW_INTERRUPTIONS=true` | Cấu hình nhanh và cho phép barge-in; có thể tăng stop secs nếu bot cắt lời do người dùng ngập ngừng |
 | Knowledge base | 24 mục Markdown trong `knowledge/faq.md` | `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Tìm kiếm từ khoá IDF không cần embedding, dễ kiểm chứng và chạy offline |
 
@@ -55,13 +55,15 @@ trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
 | 0 | Baseline: `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Chưa đo end-to-end | Chưa đo | 100% (27/27) offline | Cấu hình retrieval chốt; số liệu đo bằng lệnh `voice-agent eval` |
 | 1 | `KB_TOP_K=3`, `KB_MIN_SCORE=0.1` | Chưa đo end-to-end | Chưa đo | 96.3% (26/27) offline | Ngưỡng thấp nhận thêm kết quả nhiễu; accuracy thấp hơn cấu hình 0.2 |
 | 2 | `KB_TOP_K=1`, `KB_MIN_SCORE=0.2` | Chưa đo end-to-end | Chưa đo | 100% (27/27) offline | Chỉ trả một mục cho LLM; accuracy bằng baseline nhưng ít context hơn |
-| 3 | Whisper `base` + Ollama `qwen2.5-7b-16k:latest` + Piper `vi_VN-vais1000-medium` | 15.334s trung bình, 22.647s p90 | Có lượt phản hồi được đánh dấu interrupted | Một câu trong phạm vi và một câu ngoài phạm vi đã trả lời trong phiên thật | Đo bằng transcript local phiên `c02a424c`; pipeline hoạt động không cần API key cloud |
+| 3 | Whisper `base` + Ollama `qwen2.5-7b-16k:latest` + Piper `vi_VN-vais1000-medium`, `VAD_STOP_SECS=0.2` | 16.765s trung bình, 25.338s p90 (24 cặp lượt) | 35/63 lượt người dùng nối tiếp một lượt người dùng khác, chưa có bot trả lời xen giữa | Câu "Voice agent là gì" trả lời đúng; câu giá vàng được từ chối sau vài lượt | `voice-agent latency "logs/transcript-*.jsonl"` trên 7 phiên live ngày 12/12/2026 |
 
 Kết luận cấu hình chốt cho kiểm tra offline là `KB_TOP_K=3` với
 `KB_MIN_SCORE=0.2`: accuracy 100% và ít kết quả nhiễu hơn cấu hình 0.1.
-Cấu hình không được coi là kết quả tuning end-to-end vì chưa có key, micro và đo TTFB thực.
-Trade-off mặc định vẫn giữ `VAD_STOP_SECS=0.2` để tối ưu độ trễ; giảm tiếp ngưỡng im lặng
-có thể tăng lượt bị cắt giữa câu, nên nên thử 0.6–1.0 giây nếu người dùng ngập ngừng.
+Cấu hình live local (#3) chạy được end-to-end nhưng chậm, khoảng 17 giây mỗi lượt trên CPU.
+`VAD_STOP_SECS=0.2` làm câu người dùng bị tách thành nhiều lượt: 35/63 lượt người dùng nối
+tiếp nhau mà bot chưa trả lời. Một phần do người dùng nói lại trong lúc chờ bot, nên con số
+này chưa tách được riêng lỗi VAD. Lần đo tiếp theo nên thử `VAD_STOP_SECS=0.6` và Whisper
+`small` với cùng ≥ 5 câu.
 
 ## 5. Failure policy
 
@@ -71,15 +73,15 @@ có thể tăng lượt bị cắt giữa câu, nên nên thử 0.6–1.0 giây 
 | STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Đã ghi nhận bằng micro ở một vài lượt, gồm câu cần hỏi lại rõ hơn |
 | Người dùng ngắt lời | Bot dừng phát âm thanh và nghe câu mới khi `ALLOW_INTERRUPTIONS=true` | Phiên `c02a424c` ghi lượt `interrupted=true` |
 | Provider lỗi 401/429/timeout | Không bịa; báo lỗi provider/key/quota hoặc đề xuất thử lại | Đã kiểm tra theo policy và mã lỗi trong tài liệu |
-| Người dùng im lặng lâu | VAD chờ đủ `VAD_STOP_SECS` trước khi coi lượt nói kết thúc | Chưa kiểm tra bằng micro thực |
+| Người dùng im lặng lâu | VAD chờ đủ `VAD_STOP_SECS` trước khi coi lượt nói kết thúc | Đã kiểm tra bằng micro: Whisper `base` sinh câu ảo "subscribe cho kênh Ghiền Mì Gõ" từ đoạn im lặng/nhiễu |
 
 ## 6. Reproducibility
 
 Python được cấu hình cho workspace là 3.14.7 trong `.venv`. Dự án yêu cầu Python >=3.11
 và <3.15; `pipecat-ai` được cài theo yêu cầu `>=1.18,<2` trong `pyproject.toml`.
 Lệnh cài và kiểm tra: `python -m pip install -e ".[dev]"`, `pytest -q`,
-`voice-agent eval`, `voice-agent submission-check`. Chưa có API key thực, micro, phần cứng
-đo latency hoặc kết nối mạng ngoài môi trường để ghi các số TTFB end-to-end.
+`voice-agent eval`, `voice-agent submission-check`. Stack live local cần thêm Ollama đang chạy
+với model `qwen2.5-7b-16k:latest`; Whisper và Piper tải model ở lần chạy đầu.
 
 ## 7. Bài nâng cao: đo latency transcript
 
@@ -106,3 +108,8 @@ Sau khi đổi sang khóa OpenAI hợp lệ, `voice-agent check --online` pass. 
 greeting và kết nối thành công, nhưng TTS/STT gặp HTTP 429
 `credit_balance_exhausted`/`no credits remaining`. TTFB TTS log 7.479 giây là quan sát khi
 chờ provider nhưng không có audio thành công, nên không coi là latency end-to-end hợp lệ.
+
+Hiện tại pipeline chạy hoàn toàn local (Whisper + Ollama + Piper) và đã có 7 phiên live có
+lượt người dùng. Transcript cho thấy hai lỗi của LLM: qwen2.5 chèn chữ Hán vào một câu trả lời
+và trả lời câu kiến thức phổ thông ("con chó có mấy chân") không qua tài liệu. System prompt đã
+được bổ sung luật cấm hai trường hợp này; cần chạy lại phiên live để xác nhận.
