@@ -101,3 +101,8 @@ LLM OpenRouter đã pass kiểm tra endpoint trực tuyến và browser client k
 SmallWebRTC. Chưa hoàn tất voice end-to-end vì khóa OpenRouter không hợp lệ cho dịch vụ
 STT/TTS OpenAI; log live ghi HTTP 401 `invalid_api_key`. Cần khóa OpenAI riêng, hoặc cấu hình
 provider STT/TTS khác kèm khóa tương ứng, trước khi đo latency và quay video.
+
+Sau khi đổi sang khóa OpenAI hợp lệ, `voice-agent check --online` pass. Phiên WebRTC tạo
+greeting và kết nối thành công, nhưng TTS/STT gặp HTTP 429
+`credit_balance_exhausted`/`no credits remaining`. TTFB TTS log 7.479 giây là quan sát khi
+chờ provider nhưng không có audio thành công, nên không coi là latency end-to-end hợp lệ.

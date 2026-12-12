@@ -74,8 +74,12 @@ System prompt yêu cầu LLM dùng tool này khi người dùng hỏi giờ/th�
 
 - OpenRouter OpenAI-compatible endpoint đã được cấu hình cho LLM và `voice-agent check --online`
   xác nhận key hợp lệ.
+- Khóa OpenAI đã thay thế cấu hình speech/LLM và `voice-agent check --online` xác nhận
+  key hợp lệ.
 - Browser client đã mở, kết nối WebRTC đến server và tạo phiên live.
-- Kết quả live: TTS và STT OpenAI từ chối khóa OpenRouter bằng HTTP 401
-  (`invalid_api_key`), nên chưa có STT text, bot answer hoặc latency voice thật.
-- Không ghi số đo giả. Cần cung cấp khóa OpenAI riêng cho `STT_PROVIDER=openai` và
-  `TTS_PROVIDER=openai` để tiếp tục phiên voice.
+- Phiên live ghi TTS TTFB 7.479 giây cho một lượt chờ; TTS không phát được audio vì
+  OpenAI báo `insufficient_quota.credit_balance_exhausted`.
+- STT trả HTTP 429: `You have no credits remaining`.
+- Không ghi đây là latency voice thành công, không có STT text hoặc bot answer hợp lệ,
+  và không công bố số demo giả.
+- Cần nạp credit hoặc dùng key/provider có quota, sau đó chạy lại 27 câu bằng giọng.
