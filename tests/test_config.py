@@ -13,6 +13,24 @@ def test_defaults_only_need_openai_key(base_env):
     assert cfg.model_for("llm") == "gpt-4.1-mini"
 
 
+def test_local_provider_stack_does_not_require_api_keys(base_env):
+    env = {
+        **base_env,
+        "OPENAI_API_KEY": "",
+        "LLM_PROVIDER": "ollama",
+        "LLM_MODEL": "qwen2.5-7b-16k:latest",
+        "LLM_BASE_URL": "http://localhost:11434/v1",
+        "STT_PROVIDER": "whisper",
+        "STT_MODEL": "base",
+        "TTS_PROVIDER": "piper",
+        "TTS_VOICE": "vi_VN-vais1000-medium",
+    }
+    cfg = load_config(env)
+    cfg.validate()
+    assert cfg.required_providers() == {"ollama", "whisper", "piper"}
+    assert "OPENAI_API_KEY" not in cfg.summary()
+
+
 def test_missing_key_for_selected_provider_is_reported(base_env):
     env = {**base_env, "LLM_PROVIDER": "anthropic"}
     with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY"):

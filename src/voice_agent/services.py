@@ -1,7 +1,8 @@
 """Factory tạo service STT / LLM / TTS / VAD từ AgentConfig.
 
 Muốn thêm provider mới: thêm nhánh trong hàm tương ứng, thêm tên vào
-``*_PROVIDERS`` trong config.py, thêm API key vào ``API_KEY_ENV`` và viết test.
+``*_PROVIDERS`` trong config.py, thêm API key vào ``API_KEY_ENV`` nếu provider cần key,
+và viết test.
 Constructor của Pipecat không mở kết nối mạng, nên test được với key giả.
 """
 
@@ -42,6 +43,16 @@ def build_stt(cfg: AgentConfig):
                 **_drop_empty(model=model, language=_language(cfg.language))
             ),
         )
+    if cfg.stt_provider == "whisper":
+        from pipecat.services.whisper.stt import WhisperSTTService
+
+        return WhisperSTTService(
+            settings=WhisperSTTService.Settings(
+                **_drop_empty(model=model, language=_language(cfg.language))
+            ),
+            device="cpu",
+            compute_type="int8",
+        )
     raise ValueError(f"STT provider không hỗ trợ: {cfg.stt_provider}")
 
 
@@ -65,6 +76,14 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
         return AnthropicLLMService(
             api_key=cfg.api_key("anthropic"),
             settings=AnthropicLLMService.Settings(**common),
+        )
+    if cfg.llm_provider == "ollama":
+        from pipecat.services.openai.llm import OpenAILLMService
+
+        return OpenAILLMService(
+            api_key="ollama",
+            base_url=cfg.llm_base_url or "http://localhost:11434/v1",
+            settings=OpenAILLMService.Settings(**common),
         )
     raise ValueError(f"LLM provider không hỗ trợ: {cfg.llm_provider}")
 
@@ -94,6 +113,18 @@ def build_tts(cfg: AgentConfig):
             settings=CartesiaTTSService.Settings(
                 **_drop_empty(model=model, voice=cfg.tts_voice, language=_language(cfg.language))
             ),
+        )
+    if cfg.tts_provider == "piper":
+        from pipecat.services.piper.tts import PiperTTSService
+
+        return PiperTTSService(
+            settings=PiperTTSService.Settings(
+                **_drop_empty(
+                    voice=cfg.tts_voice,
+                    language=_language(cfg.language),
+                    length_scale=1 / cfg.tts_speed,
+                )
+            )
         )
     raise ValueError(f"TTS provider không hỗ trợ: {cfg.tts_provider}")
 

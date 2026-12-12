@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.4,<9", "pytest-asyncio>=1.0,<2", "ruff>=0.12,<1"]
+local-speech = ["pipecat-ai[piper,whisper]>=1.18,<2"]
 
 [project.scripts]
 voice-agent = "voice_agent.cli:main"

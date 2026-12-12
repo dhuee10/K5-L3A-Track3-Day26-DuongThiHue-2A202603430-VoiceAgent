@@ -59,6 +59,26 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     """Gọi một API rẻ (liệt kê model) để xác nhận key dùng được. Không tốn token."""
     import httpx
 
+    local_modules = {"whisper": "faster_whisper", "piper": "piper"}
+    if provider in local_modules:
+        from importlib.util import find_spec
+
+        if find_spec(local_modules[provider]) is None:
+            return False, "thiếu thư viện local; cài extra local-speech"
+        return True, "thư viện local đã cài"
+
+    if provider == "ollama":
+        url = (cfg.llm_base_url or "http://localhost:11434/v1").rstrip("/") + "/models"
+        try:
+            response = httpx.get(url, timeout=5)
+        except httpx.HTTPError as exc:
+            return False, f"Ollama local không kết nối được ({exc.__class__.__name__})"
+        return (
+            (True, "Ollama local API sẵn sàng")
+            if response.status_code == 200
+            else (False, f"Ollama local trả HTTP {response.status_code}")
+        )
+
     key = cfg.api_key(provider)
     requests = {
         "openai": (

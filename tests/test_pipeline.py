@@ -63,6 +63,20 @@ def test_openai_compatible_base_url(base_env):
     assert "localhost:11434" in str(llm._client.base_url)
 
 
+def test_ollama_service_uses_local_openai_compatible_endpoint(base_env):
+    cfg = load_config(
+        {
+            **base_env,
+            "LLM_PROVIDER": "ollama",
+            "LLM_BASE_URL": "http://localhost:11434/v1",
+            "LLM_MODEL": "qwen2.5-7b-16k:latest",
+        }
+    )
+    llm = build_llm(cfg, "x")
+    assert type(llm).__name__ == "OpenAILLMService"
+    assert "localhost:11434" in str(llm._client.base_url)
+
+
 def test_tool_registers_on_llm(base_env):
     from voice_agent.knowledge import KnowledgeBase
 

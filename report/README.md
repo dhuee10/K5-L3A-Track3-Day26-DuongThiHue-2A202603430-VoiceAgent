@@ -14,9 +14,11 @@ Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài ph
 Link video: Chưa tải lên Google Drive. Cần quay và tải video theo ba tình huống bắt buộc;
 repo chưa thể xác nhận quyền xem trước khi người nộp cung cấp link.
 
-Trạng thái live: WebRTC kết nối được và khóa OpenAI đã pass kiểm tra, nhưng account hiện
-không còn credit nên STT/TTS chưa thể hoàn tất. Không công bố transcript giọng hoặc
-latency thành công cho đến khi provider trả audio và STT thực.
+Trạng thái live: đã chuyển sang Ollama (`qwen2.5-7b-16k:latest`), Whisper `base`
+và Piper `vi_VN-vais1000-medium`. `voice-agent check --online` xác nhận Ollama
+kết nối được và các thư viện local đã cài; WebRTC client kết nối, Piper phát lời chào,
+và Whisper đã xử lý audio trong phiên thử. Chưa công bố điểm nhận dạng hoặc latency
+end-to-end vì chưa có phép đo kiểm soát và xác nhận chính xác transcript.
 
 ## Khai báo sử dụng AI
 

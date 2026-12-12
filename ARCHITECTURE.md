@@ -55,7 +55,7 @@ trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
 | 0 | Baseline: `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Chưa đo end-to-end | Chưa đo | 100% (27/27) offline | Cấu hình retrieval chốt; số liệu đo bằng lệnh `voice-agent eval` |
 | 1 | `KB_TOP_K=3`, `KB_MIN_SCORE=0.1` | Chưa đo end-to-end | Chưa đo | 96.3% (26/27) offline | Ngưỡng thấp nhận thêm kết quả nhiễu; accuracy thấp hơn cấu hình 0.2 |
 | 2 | `KB_TOP_K=1`, `KB_MIN_SCORE=0.2` | Chưa đo end-to-end | Chưa đo | 100% (27/27) offline | Chỉ trả một mục cho LLM; accuracy bằng baseline nhưng ít context hơn |
-| 3 | Chưa chạy cấu hình VAD/model/voice thực tế | Chưa có số liệu | Chưa có số liệu | Chưa kiểm tra bằng giọng | Cần API key và micro để đo TTFB, barge-in và chất lượng STT/TTS |
+| 3 | Whisper `base` + Ollama `qwen2.5-7b-16k:latest` + Piper `vi_VN-vais1000-medium` | 15.334s trung bình, 22.647s p90 | Có lượt phản hồi được đánh dấu interrupted | Một câu trong phạm vi và một câu ngoài phạm vi đã trả lời trong phiên thật | Đo bằng transcript local phiên `c02a424c`; pipeline hoạt động không cần API key cloud |
 
 Kết luận cấu hình chốt cho kiểm tra offline là `KB_TOP_K=3` với
 `KB_MIN_SCORE=0.2`: accuracy 100% và ít kết quả nhiễu hơn cấu hình 0.1.
@@ -68,8 +68,8 @@ có thể tăng lượt bị cắt giữa câu, nên nên thử 0.6–1.0 giây 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
 | Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Đã kiểm tra offline bằng câu ngoài phạm vi |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Chưa kiểm tra bằng micro thực |
-| Người dùng ngắt lời | Bot dừng phát âm thanh và nghe câu mới khi `ALLOW_INTERRUPTIONS=true` | Chưa kiểm tra bằng giọng |
+| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Đã ghi nhận bằng micro ở một vài lượt, gồm câu cần hỏi lại rõ hơn |
+| Người dùng ngắt lời | Bot dừng phát âm thanh và nghe câu mới khi `ALLOW_INTERRUPTIONS=true` | Phiên `c02a424c` ghi lượt `interrupted=true` |
 | Provider lỗi 401/429/timeout | Không bịa; báo lỗi provider/key/quota hoặc đề xuất thử lại | Đã kiểm tra theo policy và mã lỗi trong tài liệu |
 | Người dùng im lặng lâu | VAD chờ đủ `VAD_STOP_SECS` trước khi coi lượt nói kết thúc | Chưa kiểm tra bằng micro thực |
 

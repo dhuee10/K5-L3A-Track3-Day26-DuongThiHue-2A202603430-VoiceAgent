@@ -75,7 +75,8 @@ sequenceDiagram
 
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14 và trình duyệt Chrome/Edge có micro. Dùng provider cloud cần
+API key tương ứng; chạy local cần Ollama cùng model đã tải, không cần API key.
 
 macOS / Linux (bash):
 
@@ -99,9 +100,23 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
+Không có key dịch vụ giọng nói? Có thể chạy toàn bộ pipeline local với Ollama, Whisper
+và Piper. Cài thêm engines:
+
+```powershell
+python -m pip install -e ".[dev,local-speech]"
+```
+
+Trong `.env`, đặt `LLM_PROVIDER=ollama`, `LLM_BASE_URL=http://localhost:11434/v1`,
+`LLM_MODEL` theo model Ollama đã tải; `STT_PROVIDER=whisper`, `STT_MODEL=base`;
+`TTS_PROVIDER=piper`, `TTS_VOICE=vi_VN-vais1000-medium`. Whisper và Piper tải model
+lần đầu chạy, cần kết nối mạng ở lần tải đầu tiên; sau đó xử lý giọng trên máy.
+Ollama phải đang chạy cục bộ và có model hỗ trợ tools.
+
 Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Process RemoteSigned` rồi kích hoạt lại.
 
-Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
+Mở `.env`, điền API key tương ứng nếu dùng provider cloud. Nếu dùng Ollama, Whisper
+và Piper local thì không cần API key; xem cấu hình local ở trên.
 
 Kiểm tra:
 

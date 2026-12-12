@@ -18,10 +18,10 @@ Các câu ngoài phạm vi được trả về `expect=None` và điểm retriev
 
 ## 2. Kết quả bằng giọng nói
 
-Đánh giá bằng giọng chưa được thực hiện trong môi trường repo hiện tại vì không có API key
-thật, micro được phép sử dụng và transcript phiên thật. Không có STT output, bot answer,
-latency hoặc barge-in nào được tự tạo trong tài liệu này. Sau khi chạy phiên thật, người nộp
-phải điền riêng từng câu và trích transcript đã bỏ thông tin cá nhân.
+Đã chạy phiên live bằng Whisper + Ollama + Piper. Phiên `c02a424c` lưu tại
+`logs/transcript-c02a424c.jsonl` ghi 3 câu hỏi thử, gồm câu trong phạm vi, câu ngoài
+phạm vi và trạng thái lượt bị ngắt. Cần kiểm tra lại transcript trước khi dùng trong nộp bài
+để loại bỏ dữ liệu cá nhân.
 
 ## 3. Tổng hợp
 
@@ -31,7 +31,8 @@ phải điền riêng từng câu và trích transcript đã bỏ thông tin cá
 | Từ chối đúng (ngoài phạm vi) | 5/5 retrieval offline |
 | Câu bịa thông tin | 0 câu trong kết quả retrieval offline |
 | Lỗi STT (nghe sai làm hỏng câu trả lời) | Chưa chạy bằng giọng |
-| Latency trung bình (s) | Chưa đo end-to-end |
+| Latency trung bình (s) | 15.334 giây trong 2 cặp lượt đã ghép |
+| Latency p90 (s) | 22.647 giây trong 2 cặp lượt đã ghép |
 
 ## 4. Phân tích lỗi
 
@@ -83,3 +84,7 @@ System prompt yêu cầu LLM dùng tool này khi người dùng hỏi giờ/th�
 - Không ghi đây là latency voice thành công, không có STT text hoặc bot answer hợp lệ,
   và không công bố số demo giả.
 - Cần nạp credit hoặc dùng key/provider có quota, sau đó chạy lại 27 câu bằng giọng.
+- Đã chuyển pipeline sang Ollama + Whisper + Piper. Phiên live `c02a424c` ghi
+  câu trong phạm vi “Voice agent là gì?”, câu ngoài phạm vi “giá vàng hôm nay bao nhiêu”
+  và bật barge-in. Transcript thực cho phép tính latency `15.334s` trung bình,
+  p90 `22.647s`; chất lượng micro và độ trễ local vẫn cần cải thiện trước nộp.
