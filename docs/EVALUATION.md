@@ -70,3 +70,19 @@ Ba nhóm rủi ro chưa xác nhận bằng giọng là:
 3. **Ngắt lời và TTS**: stop secs quá nhỏ có thể cắt câu, còn giọng hoặc tốc độ không phù hợp
    có thể làm người dùng nghe khó. Cần kiểm tra bằng micro và tai nghe với cấu hình
    `VAD_STOP_SECS=0.6` nếu câu nói bị cắt.
+
+## 5. Bài nâng cao C — đo latency tự động
+
+Đã thêm cặp xử lý timestamp trong `TranscriptLogger` và lệnh:
+
+```text
+voice-agent latency "logs/transcript-*.jsonl"
+```
+
+Lệnh đọc các timestamp thật do bot ghi trong mỗi phiên, ghép lượt `user` với phản hồi `assistant`,
+tính latency trung bình và p90. Câu chào không tham gia đo. Phần code có test trong
+`tests/test_latency.py`.
+
+Kết quả trước/sau: trước khi có công cụ, repository không có lệnh tổng hợp latency. Sau khi
+có công cụ, latency có thể được tính từ log thực mà không cần nhập số thủ công. Chưa có
+transcript phiên mic thực trong repository nên không công bố số latency giả.

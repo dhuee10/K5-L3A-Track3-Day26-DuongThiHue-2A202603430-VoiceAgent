@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
 from .tools import search_knowledge
+from .transcript import calculate_latency, percentile, read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -198,6 +201,29 @@ def cmd_submission_check(args: argparse.Namespace) -> int:
     return 0 if not failed else 1
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    latencies: list[float] = []
+    matched = 0
+    for pattern in args.paths:
+        paths = [Path(path) for path in glob.glob(pattern, recursive=True)]
+        if not os.path.isabs(pattern):
+            paths = [PROJECT_ROOT / path for path in paths]
+        for path in paths:
+            matched += 1
+            latencies.extend(calculate_latency(read_transcript(Path(path))))
+    if not matched:
+        print("Không tìm thấy transcript nào khớp.")
+        return 1
+    if not latencies:
+        print("Không tìm thấy cặp lượt người dùng/phản hồi bot.")
+        return 1
+    average = round(sum(latencies) / len(latencies), 3)
+    print(f"Cặp lượt đo: {len(latencies)}")
+    print(f"Latency trung bình: {average:.3f}s")
+    print(f"Latency p90: {percentile(latencies, 0.9):.3f}s")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="voice-agent", description="Day 26 Voice Agent hỏi đáp")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -222,6 +248,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(
         func=cmd_submission_check
     )
+    latency = sub.add_parser(
+        "latency",
+        help="Tính latency trung bình và p90 từ transcript JSONL",
+    )
+    latency.add_argument("paths", nargs="+", help="File hoặc glob transcript")
+    latency.set_defaults(func=cmd_latency)
     return parser
 
 

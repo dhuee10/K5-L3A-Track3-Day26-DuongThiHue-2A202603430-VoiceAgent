@@ -80,3 +80,10 @@ và <3.15; `pipecat-ai` được cài theo yêu cầu `>=1.18,<2` trong `pyproje
 Lệnh cài và kiểm tra: `python -m pip install -e ".[dev]"`, `pytest -q`,
 `voice-agent eval`, `voice-agent submission-check`. Chưa có API key thực, micro, phần cứng
 đo latency hoặc kết nối mạng ngoài môi trường để ghi các số TTFB end-to-end.
+
+## 7. Bài nâng cao: đo latency transcript
+
+`voice-agent latency "logs/transcript-*.jsonl"` đọc timestamp trong từng lượt hội thoại, ghép
+phản hồi bot sau lượt người dùng và in latency trung bình/p90. Tính toán chỉ chạy trên
+timestamp thật từ transcript JSONL; không tạo, nội suy hoặc ghi số đo giả. Unit test đặt tại
+`tests/test_latency.py` kiểm tra ghép lượt, bỏ câu chào và tính p90.
