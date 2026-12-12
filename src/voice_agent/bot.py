@@ -1,7 +1,7 @@
 """Voice agent hỏi đáp — pipeline Pipecat.
 
     Mic ─► transport.input ─► STT ─► user aggregator ─► LLM (+tool search_knowledge)
-         ─► TTS ─► transport.output ─► Loa
+         ─► CJKFilter ─► TTS ─► transport.output ─► Loa
                                    └─► assistant aggregator (lưu lịch sử hội thoại)
 
 Chạy:  voice-agent run      (hoặc: python -m voice_agent.bot)
@@ -30,6 +30,7 @@ from pipecat.turns.user_mute.always_user_mute_strategy import AlwaysUserMuteStra
 from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
+from .filters import CJKFilter
 from .knowledge import KnowledgeBase
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
@@ -57,9 +58,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     llm.register_function(GET_CURRENT_TIME, make_current_time_handler())
 
     context = LLMContext(
-        tools=ToolsSchema(
-            standard_tools=[knowledge_tool_schema(), current_time_tool_schema()]
-        )
+        tools=ToolsSchema(standard_tools=[knowledge_tool_schema(), current_time_tool_schema()])
     )
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
@@ -76,6 +75,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
             stt,
             user_aggregator,
             llm,
+            CJKFilter(),
             tts,
             transport.output(),
             assistant_aggregator,
