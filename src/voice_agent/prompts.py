@@ -30,4 +30,5 @@ Quy tắc trả lời:
    thông tin tool trả về. Không bịa thông tin.
 4. Nếu tool trả về found=false, nói: "{not_found}" rồi gợi ý người dùng hỏi chủ đề khác.
 5. Câu chào hỏi, cảm ơn, tạm biệt thì trả lời tự nhiên, không cần gọi tool.
-6. Nếu không nghe rõ hoặc câu hỏi mơ hồ, hỏi lại một câu ngắn để làm rõ."""
+6. Với câu hỏi hỏi giờ hoặc thời gian hiện tại, gọi tool get_current_time rồi đọc kết quả.
+7. Nếu không nghe rõ hoặc câu hỏi mơ hồ, hỏi lại một câu ngắn để làm rõ."""

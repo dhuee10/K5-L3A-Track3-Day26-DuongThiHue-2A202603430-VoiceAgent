@@ -6,6 +6,7 @@ cho Pipecat (``knowledge_tool_schema`` + ``make_knowledge_handler``) chỉ là l
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from loguru import logger
@@ -14,6 +15,17 @@ from .config import AgentConfig
 from .knowledge import KnowledgeBase
 
 SEARCH_KNOWLEDGE = "search_knowledge"
+GET_CURRENT_TIME = "get_current_time"
+
+
+def get_current_time() -> dict[str, Any]:
+    """Trả thời gian hệ thống tại múi giờ Việt Nam; không dùng dữ liệu giả."""
+    now = datetime.now(timezone(timedelta(hours=7)))
+    return {
+        "timezone": "Asia/Ho_Chi_Minh",
+        "iso8601": now.isoformat(timespec="seconds"),
+        "text": now.strftime("%H giờ %M phút ngày %d/%m/%Y"),
+    }
 
 
 def search_knowledge(kb: KnowledgeBase, cfg: AgentConfig, query: str) -> dict[str, Any]:
@@ -59,6 +71,26 @@ def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
             result["found"],
             result["results"][0]["score"] if result["results"] else None,
         )
+        await params.result_callback(result)
+
+    return handler
+
+
+def current_time_tool_schema():
+    from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
+
+    return FunctionSchema(
+        name=GET_CURRENT_TIME,
+        description="Lấy thời gian hiện tại theo múi giờ Việt Nam.",
+        properties={},
+        required=[],
+    )
+
+
+def make_current_time_handler():
+    async def handler(params) -> None:
+        result = get_current_time()
+        logger.info("tool={} result={!r}", GET_CURRENT_TIME, result)
         await params.result_callback(result)
 
     return handler

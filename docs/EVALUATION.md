@@ -18,35 +18,10 @@ Các câu ngoài phạm vi được trả về `expect=None` và điểm retriev
 
 ## 2. Kết quả bằng giọng nói
 
-| # | Câu hỏi (nói) | STT nghe được | Bot trả lời (tóm tắt) | Đúng tài liệu? | Ghi chú |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Voice agent là cái gì vậy | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 2 | Pipeline cascade hoạt động ra sao | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 3 | STT là gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 4 | Tổng hợp giọng nói text to speech | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 5 | VAD dùng để làm gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 6 | Độ trễ của voice agent | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 7 | Cách giảm độ trễ cho bot | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 8 | Ngắt lời bot khi nó đang nói | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 9 | Giá vàng hôm nay bao nhiêu | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Câu ngoài phạm vi |
-| 10 | Thời tiết Hà Nội ngày mai | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Câu ngoài phạm vi |
-| 11 | Micro có cách nào kết nối | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 12 | WebRTC truyền âm thanh thế nào | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 13 | Chỉnh cấu hình bằng file gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 14 | Tại sao bot không được tự đoán | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 15 | Câu không có trong tài liệu thì bot nói sao | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 16 | API key OpenAI để làm gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 17 | Provider STT và TTS hỗ trợ gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 18 | Đo latency từng phần ra sao | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 19 | Giá bitcoin hôm nay | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Câu ngoài phạm vi |
-| 20 | Đặt vé máy bay cho tôi | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Câu ngoài phạm vi |
-| 21 | Giảm max token để làm gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 22 | Transcript được lưu ở đâu | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 23 | Bot có cho chen ngang không | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 24 | Nói dài hay ngắn khi dùng voice | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 25 | Mã 401 403 là lỗi API key gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 26 | Key hết hạn mức hoặc mạng timeout | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Cần API key và micro |
-| 27 | Bác sĩ kê đơn thuốc gì | Chưa chạy bằng giọng | Chưa chạy bằng giọng | Chưa đo | Câu ngoài phạm vi |
+Đánh giá bằng giọng chưa được thực hiện trong môi trường repo hiện tại vì không có API key
+thật, micro được phép sử dụng và transcript phiên thật. Không có STT output, bot answer,
+latency hoặc barge-in nào được tự tạo trong tài liệu này. Sau khi chạy phiên thật, người nộp
+phải điền riêng từng câu và trích transcript đã bỏ thông tin cá nhân.
 
 ## 3. Tổng hợp
 
@@ -86,3 +61,11 @@ tính latency trung bình và p90. Câu chào không tham gia đo. Phần code c
 Kết quả trước/sau: trước khi có công cụ, repository không có lệnh tổng hợp latency. Sau khi
 có công cụ, latency có thể được tính từ log thực mà không cần nhập số thủ công. Chưa có
 transcript phiên mic thực trong repository nên không công bố số latency giả.
+
+## 6. Bài nâng cao B — tool thời gian hiện tại
+
+Đã thêm tool `get_current_time`, dữ liệu thu từ đồng hồ hệ thống tại múi giờ
+`Asia/Ho_Chi_Minh`, không phụ thuộc API ngoài và không tạo giá trị giả. Tool được đăng ký
+trong `bot.py`, có function schema, handler và kiểm tra trong `tests/test_current_time.py`.
+System prompt yêu cầu LLM dùng tool này khi người dùng hỏi giờ/thời gian hiện tại thay vì
+đoán hoặc dùng knowledge base.

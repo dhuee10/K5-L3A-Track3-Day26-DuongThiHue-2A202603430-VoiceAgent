@@ -33,7 +33,14 @@ from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
-from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
+from .tools import (
+    GET_CURRENT_TIME,
+    SEARCH_KNOWLEDGE,
+    current_time_tool_schema,
+    knowledge_tool_schema,
+    make_current_time_handler,
+    make_knowledge_handler,
+)
 from .transcript import TranscriptLogger
 
 
@@ -47,8 +54,13 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     llm = build_llm(cfg, build_system_prompt(cfg))
     tts = build_tts(cfg)
     llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
+    llm.register_function(GET_CURRENT_TIME, make_current_time_handler())
 
-    context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
+    context = LLMContext(
+        tools=ToolsSchema(
+            standard_tools=[knowledge_tool_schema(), current_time_tool_schema()]
+        )
+    )
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(

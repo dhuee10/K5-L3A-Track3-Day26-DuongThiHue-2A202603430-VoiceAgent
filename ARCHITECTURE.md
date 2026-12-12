@@ -87,3 +87,10 @@ Lệnh cài và kiểm tra: `python -m pip install -e ".[dev]"`, `pytest -q`,
 phản hồi bot sau lượt người dùng và in latency trung bình/p90. Tính toán chỉ chạy trên
 timestamp thật từ transcript JSONL; không tạo, nội suy hoặc ghi số đo giả. Unit test đặt tại
 `tests/test_latency.py` kiểm tra ghép lượt, bỏ câu chào và tính p90.
+
+## 8. Bài nâng cao: tool thời gian hiện tại
+
+Bot đăng ký `get_current_time` cùng `search_knowledge`. Tool thứ hai trả thời gian hệ thống
+đang chạy theo múi giờ `Asia/Ho_Chi_Minh` dưới dạng ISO 8601 và chuỗi đọc bằng tiếng Việt.
+Test offline xác nhận timezone và định dạng. Tool không tạo dữ liệu giả hoặc gọi dịch vụ
+ngoài.

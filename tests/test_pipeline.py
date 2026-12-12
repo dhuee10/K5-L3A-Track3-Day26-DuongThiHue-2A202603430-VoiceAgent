@@ -11,7 +11,13 @@ import pytest
 from voice_agent.config import load_config
 from voice_agent.prompts import build_system_prompt
 from voice_agent.services import build_llm, build_stt, build_tts, build_vad
-from voice_agent.tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
+from voice_agent.tools import (
+    GET_CURRENT_TIME,
+    SEARCH_KNOWLEDGE,
+    current_time_tool_schema,
+    knowledge_tool_schema,
+    make_knowledge_handler,
+)
 
 
 def test_bot_module_imports():
@@ -66,6 +72,18 @@ def test_tool_registers_on_llm(base_env):
     llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
     assert llm.has_function(SEARCH_KNOWLEDGE)
     assert knowledge_tool_schema().name == SEARCH_KNOWLEDGE
+
+
+def test_current_time_tool_registers_on_llm(base_env):
+    cfg = load_config(base_env)
+    llm = build_llm(cfg, build_system_prompt(cfg))
+    from voice_agent.tools import (
+        make_current_time_handler,
+    )
+
+    llm.register_function(GET_CURRENT_TIME, make_current_time_handler())
+    assert llm.has_function(GET_CURRENT_TIME)
+    assert current_time_tool_schema().name == GET_CURRENT_TIME
 
 
 async def test_tool_handler_returns_result(base_env):
