@@ -94,3 +94,10 @@ Bot đăng ký `get_current_time` cùng `search_knowledge`. Tool thứ hai trả
 đang chạy theo múi giờ `Asia/Ho_Chi_Minh` dưới dạng ISO 8601 và chuỗi đọc bằng tiếng Việt.
 Test offline xác nhận timezone và định dạng. Tool không tạo dữ liệu giả hoặc gọi dịch vụ
 ngoài.
+
+## 9. Trạng thái xác minh live
+
+LLM OpenRouter đã pass kiểm tra endpoint trực tuyến và browser client kết nối được qua
+SmallWebRTC. Chưa hoàn tất voice end-to-end vì khóa OpenRouter không hợp lệ cho dịch vụ
+STT/TTS OpenAI; log live ghi HTTP 401 `invalid_api_key`. Cần khóa OpenAI riêng, hoặc cấu hình
+provider STT/TTS khác kèm khóa tương ứng, trước khi đo latency và quay video.

@@ -69,3 +69,13 @@ transcript phiên mic thực trong repository nên không công bố số latenc
 trong `bot.py`, có function schema, handler và kiểm tra trong `tests/test_current_time.py`.
 System prompt yêu cầu LLM dùng tool này khi người dùng hỏi giờ/thời gian hiện tại thay vì
 đoán hoặc dùng knowledge base.
+
+## 7. Xác minh live thực tế
+
+- OpenRouter OpenAI-compatible endpoint đã được cấu hình cho LLM và `voice-agent check --online`
+  xác nhận key hợp lệ.
+- Browser client đã mở, kết nối WebRTC đến server và tạo phiên live.
+- Kết quả live: TTS và STT OpenAI từ chối khóa OpenRouter bằng HTTP 401
+  (`invalid_api_key`), nên chưa có STT text, bot answer hoặc latency voice thật.
+- Không ghi số đo giả. Cần cung cấp khóa OpenAI riêng cho `STT_PROVIDER=openai` và
+  `TTS_PROVIDER=openai` để tiếp tục phiên voice.
