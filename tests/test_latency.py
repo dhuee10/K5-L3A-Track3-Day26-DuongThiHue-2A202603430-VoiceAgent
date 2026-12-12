@@ -31,3 +31,17 @@ def test_percentile_uses_observed_values():
 
 def test_latency_cli_has_no_results_without_transcript(tmp_path):
     assert cmd_latency(Namespace(paths=[str(tmp_path / "missing-*.jsonl")])) == 1
+
+
+def test_latency_cli_reports_real_temporary_transcript(tmp_path, capsys):
+    transcript = tmp_path / "transcript-test.jsonl"
+    transcript.write_text(
+        '{"ts":100.0,"role":"user","text":"độ trễ là gì"}\n'
+        '{"ts":100.8,"role":"assistant","text":"Độ trễ là khoảng thời gian chờ"}\n',
+        encoding="utf-8",
+    )
+    assert cmd_latency(Namespace(paths=[str(transcript)])) == 0
+    output = capsys.readouterr().out
+    assert "Cặp lượt đo: 1" in output
+    assert "Latency trung bình: 0.800s" in output
+    assert "Latency p90: 0.800s" in output

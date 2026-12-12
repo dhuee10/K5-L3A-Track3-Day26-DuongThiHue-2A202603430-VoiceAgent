@@ -14,6 +14,10 @@ Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài ph
 Link video: Chưa tải lên Google Drive. Cần quay và tải video theo ba tình huống bắt buộc;
 repo chưa thể xác nhận quyền xem trước khi người nộp cung cấp link.
 
+Trạng thái live: WebRTC kết nối được và khóa OpenAI đã pass kiểm tra, nhưng account hiện
+không còn credit nên STT/TTS chưa thể hoàn tất. Không công bố transcript giọng hoặc
+latency thành công cho đến khi provider trả audio và STT thực.
+
 ## Khai báo sử dụng AI
 
 | Công cụ | Dùng cho phần nào |
