@@ -25,5 +25,6 @@ end-to-end vì chưa có phép đo kiểm soát và xác nhận chính xác tran
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
 | GitHub Copilot / Copilot SDK trong VS Code | Hỗ trợ viết và hoàn thiện knowledge base, bộ eval, tài liệu kiến trúc, tài liệu đánh giá và kiểm tra dự án |
+| Claude Code (Anthropic) | Phân tích transcript live; viết `AutoRetrieve`, `CJKFilter` và script benchmark `scripts/bench_pipeline.py` kèm test; cập nhật `ARCHITECTURE.md`, `docs/EVALUATION.md` từ số liệu do script đo trên máy |
 
 Không dùng AI thì ghi "Không sử dụng".

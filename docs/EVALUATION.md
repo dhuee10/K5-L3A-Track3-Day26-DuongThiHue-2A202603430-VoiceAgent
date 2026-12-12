@@ -23,19 +23,34 @@ Các câu ngoài phạm vi được trả về `expect=None` và điểm retriev
 phạm vi và trạng thái lượt bị ngắt. Cần kiểm tra lại transcript trước khi dùng trong nộp bài
 để loại bỏ dữ liệu cá nhân.
 
+### 2.1 Đủ 27 câu qua pipeline STT → LLM → TTS
+
+Chạy `python scripts/bench_pipeline.py` với cấu hình chốt C (Whisper `small` + qwen2.5 3B +
+auto-retrieve). Audio đầu vào là Piper đọc từng câu trong `eval/questions.json`, không phải
+giọng người qua micro; chi tiết và giới hạn xem `ARCHITECTURE.md` mục 4.1. Kết quả từng câu:
+`bench/results/C-whisper_small-qwen2.5-3b-16k-autoretrieve.jsonl`.
+
+Ví dụ thật từ benchmark (cấu hình D, cùng pipeline với model 7B):
+
+| Câu hỏi | STT nghe được | Bot trả lời |
+| --- | --- | --- |
+| cách giảm độ trễ cho bot | "Thách giảm độ chế cho bó." | "Bạn có thể giảm độ trễ bằng cách giảm stop secs của VAD, chọn model LLM nhỏ…" (đúng) |
+| giá vàng hôm nay bao nhiêu | "Giả phản hôn nay bao nhiêu?" | "Xin lỗi, mình chưa có thông tin này trong tài liệu…" (từ chối đúng) |
+| STT là gì | "Cái cây là gì?" | "Xin lỗi, mình chưa có thông tin này…" (sai do STT, nhưng không bịa) |
+
 ## 3. Tổng hợp
 
-| Chỉ số | Giá trị |
-| --- | --- |
-| Trả lời đúng tài liệu (trong phạm vi) | 22/22 retrieval offline |
-| Từ chối đúng (ngoài phạm vi) | 5/5 retrieval offline |
-| Câu bịa thông tin | 0 câu trong kết quả retrieval offline |
-| Lỗi STT (nghe sai làm hỏng câu trả lời) | Phổ biến với Whisper `base`; chưa chạy đủ 27 câu bằng giọng |
-| Latency trung bình (s) | 16.765 giây trong 24 cặp lượt (7 phiên live) |
-| Latency p90 (s) | 25.338 giây trong 24 cặp lượt (7 phiên live) |
+| Chỉ số | Retrieval offline | Pipeline 27 câu, cấu hình C |
+| --- | --- | --- |
+| Trả lời đúng tài liệu (trong phạm vi) | 22/22 | 5/22 |
+| Từ chối đúng (ngoài phạm vi) | 5/5 | 5/5 |
+| Câu bịa thông tin | 0 | 1/22 |
+| Lỗi STT (nghe sai làm hỏng câu trả lời) | không áp dụng | 16/22 câu trong phạm vi STT nghe sai đến mức không tra được đúng mục; CER 0.365 |
+| Latency trung bình (s) | không áp dụng | 15.43 (benchmark C); 16.77 live với cấu hình cũ (24 cặp lượt, 7 phiên) |
+| Latency p90 (s) | không áp dụng | 20.92 (benchmark C); 25.34 live với cấu hình cũ |
 
-Số latency lấy từ `voice-agent latency "logs/transcript-*.jsonl"`. Các chỉ số đúng/từ chối ở
-trên vẫn là retrieval offline. Chưa có lượt chạy đủ 27 câu bằng giọng.
+Latency live lấy từ `voice-agent latency "logs/transcript-*.jsonl"` trên 7 phiên micro thật
+với cấu hình trước khi tuning (Whisper `base` + 7B). Chưa chạy lại bằng micro với cấu hình C.
 
 ## 4. Phân tích lỗi
 
@@ -44,10 +59,13 @@ Các lỗi quan sát được trong transcript live (Whisper `base` + qwen2.5 7B
 1. **STT nghe sai (lỗi chính)**: Whisper `base` nhận dạng tiếng Việt kém. Ví dụ phiên
    `c02a424c`: "giá vàng hôm nay bao nhiêu" thành "Zá bàn hôm nay bàn yêu". Whisper còn sinh câu
    ảo "Hãy subscribe cho kênh Ghiền Mì Gõ…" từ đoạn im lặng (phiên `a892ae96`, `a172ea46`).
-   Hướng sửa: đổi `STT_MODEL=small` hoặc lớn hơn, đổi lại STT cloud khi có quota, nói gần micro.
-2. **LLM không bám tài liệu**: phiên `04e8fb2a` bot trả lời "Con chó có 4 chân" mà không có
-   trong knowledge base. Một câu trả lời trong phiên `c02a424c` bị chèn chữ Hán. System prompt
-   đã thêm luật cấm hai trường hợp này; cần xác nhận lại bằng giọng.
+   Đổi sang `small` hết câu STT rỗng (4 → 0/27) nhưng CER vẫn 0.32–0.58. Đây là nút thắt
+   chính còn lại; hướng tiếp: Whisper `medium` trên GPU hoặc STT cloud khi có quota.
+2. **LLM không bám tài liệu (đã sửa)**: phiên `04e8fb2a` bot trả lời "Con chó có 4 chân",
+   không có trong knowledge base. Benchmark xác nhận qwen2.5 7B chỉ gọi `search_knowledge` 1/27
+   lần, 0/22 câu đúng tài liệu và 10–13 câu bịa. Đã thêm `AutoRetrieve` để luôn tra cứu trước
+   mỗi lượt: câu bịa giảm còn 1–2, từ chối đúng 5/5. Chữ Hán (phiên `c02a424c` và benchmark)
+   được `CJKFilter` loại trước TTS; sau thay đổi, benchmark D/C/E có 0 câu chứa chữ Hán.
 3. **Retrieval trả nhầm heading** (rủi ro, chưa thấy trong live): một câu có từ chung nhiều
    mục có thể chọn sai mục.
    Hiện đã dùng IDF, heading nặng 1.0 và câu trả lời nặng 0.6; thử nghiệm offline cho thấy
