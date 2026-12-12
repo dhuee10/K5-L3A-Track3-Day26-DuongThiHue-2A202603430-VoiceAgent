@@ -23,12 +23,30 @@ Các câu ngoài phạm vi được trả về `expect=None` và điểm retriev
 phạm vi và trạng thái lượt bị ngắt. Cần kiểm tra lại transcript trước khi dùng trong nộp bài
 để loại bỏ dữ liệu cá nhân.
 
-### 2.1 Đủ 27 câu qua pipeline STT → LLM → TTS
+### 2.1 Phiên quay demo (micro thật, cấu hình C trước khi có cổng chặn)
 
-Chạy `python scripts/bench_pipeline.py` với cấu hình chốt C (Whisper `small` + qwen2.5 3B +
-auto-retrieve). Audio đầu vào là Piper đọc từng câu trong `eval/questions.json`, không phải
-giọng người qua micro; chi tiết và giới hạn xem `ARCHITECTURE.md` mục 4.1. Kết quả từng câu:
-`bench/results/C-whisper_small-qwen2.5-3b-16k-autoretrieve.jsonl`.
+Phiên `539beda7` (`VAD_STOP_SECS=0.2`), latency 21.674s trung bình, p90 30.343s trên 6 cặp lượt
+(`voice-agent latency`):
+
+| Người dùng nói (STT) | Bot trả lời | Đánh giá |
+| --- | --- | --- |
+| "Mick Rove" / "Cô tạch" / "nào kết nối?" | "Xin lỗi, mình chưa có thông tin này trong tài liệu…" | Sai: VAD cắt câu "micro có cách nào kết nối" làm 3 lượt |
+| "Đã vàng hôm nay bao nhiêu" | "Xin lỗi, mình chưa có thông tin này trong tài liệu…" | Từ chối đúng |
+| "Hãy viết cho tôi lời bài hát nơi này có anh" | Viết lời bài hát | **Bịa**: không có trong tài liệu |
+| "Cách quay màn hình máy tính" | Hướng dẫn chụp/quay màn hình | **Bịa**: không có trong tài liệu |
+| "dùng lại cho mình hỏi câu khác" (khi bot đang nói) | Lượt bot ghi `interrupted=true` | Barge-in hoạt động |
+
+Sửa sau phiên này: cổng chặn ngoài phạm vi, ghép các mảnh câu trước khi tra cứu, và
+`VAD_STOP_SECS=0.6` (xem `ARCHITECTURE.md` mục 3). Các câu trên được đưa vào
+`tests/test_grounding.py`.
+
+### 2.2 Đủ 27 câu qua pipeline STT → LLM → TTS
+
+Chạy `python scripts/bench_pipeline.py --auto-retrieve --gate` với cấu hình chốt F (Whisper
+`small` + qwen2.5 3B + auto-retrieve + cổng chặn). Audio đầu vào là Piper đọc từng câu trong
+`eval/questions.json`, không phải giọng người qua micro; chi tiết và giới hạn xem
+`ARCHITECTURE.md` mục 4.1. Kết quả từng câu:
+`bench/results/F-whisper_small-qwen2.5-3b-16k-autoretrieve-gate.jsonl`.
 
 Ví dụ thật từ benchmark (cấu hình D, cùng pipeline với model 7B):
 
@@ -40,17 +58,17 @@ Ví dụ thật từ benchmark (cấu hình D, cùng pipeline với model 7B):
 
 ## 3. Tổng hợp
 
-| Chỉ số | Retrieval offline | Pipeline 27 câu, cấu hình C |
+| Chỉ số | Retrieval offline | Pipeline 27 câu, cấu hình F |
 | --- | --- | --- |
-| Trả lời đúng tài liệu (trong phạm vi) | 22/22 | 5/22 |
+| Trả lời đúng tài liệu (trong phạm vi) | 22/22 | 6/22 |
 | Từ chối đúng (ngoài phạm vi) | 5/5 | 5/5 |
-| Câu bịa thông tin | 0 | 1/22 |
-| Lỗi STT (nghe sai làm hỏng câu trả lời) | không áp dụng | 16/22 câu trong phạm vi STT nghe sai đến mức không tra được đúng mục; CER 0.365 |
-| Latency trung bình (s) | không áp dụng | 15.43 (benchmark C); 16.77 live với cấu hình cũ (24 cặp lượt, 7 phiên) |
-| Latency p90 (s) | không áp dụng | 20.92 (benchmark C); 25.34 live với cấu hình cũ |
+| Câu bịa thông tin | 0 | 1/22 (nội dung thật của mục STT, sai chủ đề do STT nghe "WebRTC" thành "VTC") |
+| Lỗi STT (nghe sai làm hỏng câu trả lời) | không áp dụng | Phần lớn câu sai; CER 0.581, 2/27 câu STT rỗng |
+| Latency trung bình (s) | không áp dụng | 8.07 (benchmark F); live: 16.77 cấu hình ban đầu (7 phiên), 21.67 phiên demo cấu hình C |
+| Latency p90 (s) | không áp dụng | 15.89 (benchmark F); live: 25.34 và 30.34 |
 
-Latency live lấy từ `voice-agent latency "logs/transcript-*.jsonl"` trên 7 phiên micro thật
-với cấu hình trước khi tuning (Whisper `base` + 7B). Chưa chạy lại bằng micro với cấu hình C.
+Latency live lấy từ `voice-agent latency` trên transcript micro thật. Chưa có phiên micro với
+cấu hình F.
 
 ## 4. Phân tích lỗi
 
@@ -64,7 +82,8 @@ Các lỗi quan sát được trong transcript live (Whisper `base` + qwen2.5 7B
 2. **LLM không bám tài liệu (đã sửa)**: phiên `04e8fb2a` bot trả lời "Con chó có 4 chân",
    không có trong knowledge base. Benchmark xác nhận qwen2.5 7B chỉ gọi `search_knowledge` 1/27
    lần, 0/22 câu đúng tài liệu và 10–13 câu bịa. Đã thêm `AutoRetrieve` để luôn tra cứu trước
-   mỗi lượt: câu bịa giảm còn 1–2, từ chối đúng 5/5. Chữ Hán (phiên `c02a424c` và benchmark)
+   mỗi lượt: câu bịa giảm còn 1–2, từ chối đúng 5/5. Phiên demo `539beda7` cho thấy 3B vẫn
+   viết lời bài hát dù `found=false`, nên thêm cổng chặn: không có tài liệu thì không gọi LLM. Chữ Hán (phiên `c02a424c` và benchmark)
    được `CJKFilter` loại trước TTS; sau thay đổi, benchmark D/C/E có 0 câu chứa chữ Hán.
 3. **Retrieval trả nhầm heading** (rủi ro, chưa thấy trong live): một câu có từ chung nhiều
    mục có thể chọn sai mục.

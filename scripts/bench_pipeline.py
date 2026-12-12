@@ -27,7 +27,7 @@ from openai import OpenAI
 
 from voice_agent.config import load_config
 from voice_agent.evaluation import load_cases
-from voice_agent.grounding import ground_messages
+from voice_agent.grounding import decide, ground_messages, refusal_text
 from voice_agent.knowledge import KnowledgeBase, normalize
 from voice_agent.prompts import build_system_prompt
 from voice_agent.tools import (
@@ -113,16 +113,23 @@ def synth(voice, text: str, path: Path) -> float:
     return time.perf_counter() - start
 
 
-def ask_llm(client, model, system, cfg, kb, question, max_tokens, auto_retrieve=False):
+def ask_llm(client, model, system, cfg, kb, question, max_tokens, auto_retrieve=False, gate=False):
     messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
     calls: list[dict] = []
     if auto_retrieve:
         # Giống AutoRetrieve trong bot.py: tra cứu trước, gửi kết quả kèm lượt người dùng.
-        extra = ground_messages(kb, cfg, messages)
-        if extra is not None:
-            messages.append(extra)
-            result = search_knowledge(kb, cfg, question)
-            calls.append({"name": "auto_retrieve", "args": {"query": question}, "result": result})
+        result = search_knowledge(kb, cfg, question)
+        calls.append({"name": "auto_retrieve", "args": {"query": question}, "result": result})
+        if gate:
+            decision = decide(kb, cfg, messages)
+            if decision.refuse:
+                return refusal_text(cfg), calls
+            if decision.message is not None:
+                messages.append(decision.message)
+        else:
+            extra = ground_messages(kb, cfg, messages)
+            if extra is not None:
+                messages.append(extra)
     for _ in range(3):
         resp = client.chat.completions.create(
             model=model,
@@ -176,6 +183,9 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--auto-retrieve", action="store_true")
+    ap.add_argument(
+        "--gate", action="store_true", help="Như bot: found=false thì từ chối, không gọi LLM"
+    )
     args = ap.parse_args()
 
     from faster_whisper import WhisperModel
@@ -215,7 +225,15 @@ def main() -> None:
         if heard:
             t0 = time.perf_counter()
             answer, calls = ask_llm(
-                client, args.llm, system, cfg, kb, heard, args.max_tokens, args.auto_retrieve
+                client,
+                args.llm,
+                system,
+                cfg,
+                kb,
+                heard,
+                args.max_tokens,
+                args.auto_retrieve,
+                args.gate,
             )
             t_llm = time.perf_counter() - t0
 
@@ -253,7 +271,8 @@ def main() -> None:
     out_scope = [r for r in rows if not r["expect"]]
     print(
         f"\nSTT={args.stt} LLM={args.llm} max_tokens={args.max_tokens} "
-        f"auto_retrieve={args.auto_retrieve} KB_TOP_K={cfg.kb_top_k} n={len(rows)}\n"
+        f"auto_retrieve={args.auto_retrieve} gate={args.gate} KB_TOP_K={cfg.kb_top_k} "
+        f"n={len(rows)}\n"
         f"CER TB: {statistics.mean(r['cer'] for r in rows):.3f}\n"
         f"Retrieval trên câu STT nghe được: {sum(r['voice_retrieval_ok'] for r in rows)}"
         f"/{len(rows)}\n"

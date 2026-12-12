@@ -28,9 +28,9 @@ từ chối thay vì bịa.
 | Thành phần | Provider / model | Tham số chính | Lý do chọn |
 | --- | --- | --- | --- |
 | STT | Whisper local `small` (faster-whisper, CPU int8); OpenAI/Deepgram là lựa chọn thay thế | `STT_PROVIDER=whisper`, `STT_MODEL=small` | Key OpenAI hết credit (HTTP 429) nên chạy local. `small` hết câu rỗng so với `base` (4 → 0/27) nhưng chậm hơn ~3s (mục 4) |
-| LLM | Ollama `qwen2.5-3b-16k:latest` + auto-retrieve; OpenAI/Anthropic là lựa chọn thay thế | `LLM_TEMPERATURE=0.3`, `LLM_MAX_TOKENS=300` | Chạy local, không cần key. Với auto-retrieve, 3B nhanh hơn 7B ~12s/lượt mà chỉ kém 1 câu đúng (mục 4) |
+| LLM | Ollama `qwen2.5-3b-16k:latest` + auto-retrieve + cổng chặn ngoài phạm vi; OpenAI/Anthropic là lựa chọn thay thế | `LLM_TEMPERATURE=0.3`, `LLM_MAX_TOKENS=300` | Chạy local, không cần key. Với auto-retrieve, 3B nhanh hơn 7B ~12s/lượt mà chỉ kém 1 câu đúng; cổng chặn bỏ hẳn lượt LLM khi không có tài liệu (mục 4, cấu hình F) |
 | TTS | Piper `vi_VN-vais1000-medium`; OpenAI/Cartesia là lựa chọn thay thế | `TTS_SPEED=1.0` | Giọng tiếng Việt chạy offline, không tốn quota |
-| VAD / turn-taking | Silero VAD | `VAD_STOP_SECS=0.2`, `VAD_CONFIDENCE=0.7`, `ALLOW_INTERRUPTIONS=true` | Cấu hình nhanh và cho phép barge-in; có thể tăng stop secs nếu bot cắt lời do người dùng ngập ngừng |
+| VAD / turn-taking | Silero VAD | `VAD_STOP_SECS=0.6`, `VAD_CONFIDENCE=0.7`, `ALLOW_INTERRUPTIONS=true` | Tăng từ 0.2: với 0.2, live có 35/63 lượt người dùng bị tách và câu demo "micro có cách nào kết nối" bị cắt thành 3 mảnh. Barge-in vẫn bật |
 | Knowledge base | 24 mục Markdown trong `knowledge/faq.md` | `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Tìm kiếm từ khoá IDF không cần embedding, dễ kiểm chứng và chạy offline |
 
 ## 3. Grounding và an toàn
@@ -46,6 +46,14 @@ vi đúng tài liệu. Vì vậy pipeline thêm hai lớp không phụ thuộc L
 - `AutoRetrieve` (`src/voice_agent/grounding.py`): trước mỗi lượt LLM, tra cứu câu người dùng
   vừa nói và thêm kết quả (`found`, `results`) vào context dưới dạng system message. Nếu
   `found=false`, prompt yêu cầu từ chối. Tool vẫn được đăng ký để LLM tra lại với từ khoá khác.
+- **Cổng chặn ngoài phạm vi** (cũng trong `AutoRetrieve`): phiên quay demo `539beda7` cho thấy
+  qwen2.5 3B vẫn bỏ qua `found=false` với yêu cầu kiểu "viết lời bài hát nơi này có anh",
+  "cách quay màn hình máy tính" và tự trả lời. Vì vậy khi tra cứu không có kết quả, bot đọc
+  câu từ chối cố định qua `TTSSpeakFrame` mà không gọi LLM. Ngoại lệ là câu chào hỏi/cảm ơn
+  ngắn và câu hỏi giờ: vẫn để LLM xử lý. Frame speculation không bị chặn để bot không nói trước
+  khi lượt người dùng được chốt.
+- Các lượt người dùng liên tiếp (do VAD cắt câu) được ghép lại trước khi tra cứu. Ví dụ phiên
+  `539beda7`: "Mick Rove" / "Cô tạch" / "nào kết nối?".
 - `CJKFilter` (`src/voice_agent/filters.py`): bỏ chữ Hán khỏi text LLM trước khi TTS đọc, vì
   qwen2.5 chèn chữ Hán vào câu tiếng Việt cả trong phiên live lẫn benchmark.
 
@@ -88,9 +96,11 @@ Giới hạn của phép đo:
 | B | Whisper `small` + qwen2.5 7B, LLM tự gọi tool | 12.14 / 15.64 | 0/22 | 4/5 | 13 | 0.413 | Hết câu STT rỗng, STT chậm hơn ~2.9s; LLM vẫn không gọi tool |
 | D | B + auto-retrieve, `KB_TOP_K=3` | 27.35 / 32.39 | 6/22 | 5/5 | 2 | 0.318 | Grounding cải thiện rõ; LLM sinh câu dài hơn nên chậm |
 | E | D với `KB_TOP_K=1` | 28.06 / 35.12 | 4/22 | 5/5 | 5 | 0.581 | Không nhanh hơn D: thời gian nằm ở phần sinh câu trả lời, không ở độ dài context |
-| **C** | Whisper `small` + **qwen2.5 3B** + auto-retrieve, `KB_TOP_K=3` | **15.43 / 20.92** | 5/22 | 5/5 | 1 | 0.365 | **Chốt**: nhanh hơn D ~12s, chỉ kém 1 câu |
+| C | Whisper `small` + **qwen2.5 3B** + auto-retrieve, `KB_TOP_K=3` | 15.43 / 20.92 | 5/22 | 5/5 | 1 | 0.365 | Nhanh hơn D ~12s, chỉ kém 1 câu. Phiên demo live cho thấy vẫn bịa với yêu cầu ngoài phạm vi |
+| **F** | C + **cổng chặn ngoài phạm vi** + ghép mảnh câu | **8.07 / 15.89** | 6/22 | 5/5 | 1 | 0.581 | **Chốt**. 14/25 lượt bị chặn trả lời trong 4.29s vì không gọi LLM; lượt có tài liệu 12.88s. Câu "bịa" duy nhất dùng nội dung thật của mục STT do STT nghe "WebRTC" thành "VTC" |
 
-CER của Whisper `small` dao động 0.32–0.58 giữa các lần chạy dù cùng audio. faster-whisper
+B, C, D, E chạy trước khi có ghép mảnh câu và cổng chặn; F chạy sau. CER của Whisper `small`
+dao động 0.32–0.58 giữa các lần chạy dù cùng audio. faster-whisper
 chuyển sang giải mã có lấy mẫu ngẫu nhiên khi gặp đoạn khó, nên chênh lệch 1–2 câu đúng giữa
 B, C, D, E nằm trong mức dao động này. Các kết luận rút ra từ chênh lệch lớn: 0 → 5–6 câu đúng,
 3–4 → 5/5 từ chối, 10–13 → 1–2 câu bịa, 27s → 15s.
@@ -102,6 +112,10 @@ B, C, D, E nằm trong mức dao động này. Các kết luận rút ra từ ch
   từ chối đúng 5/5, câu bịa 13 → 1–2. Đánh đổi là latency tăng vì câu trả lời đầy đủ hơn.
 - **Model**: chọn qwen2.5 3B (C) thay vì 7B (D). Chất lượng gần như nhau, latency giảm từ
   27s xuống 15s.
+- **Cổng chặn (F, chốt)**: không tìm thấy tài liệu thì không gọi LLM. Bot không thể bịa ở các
+  lượt này (yêu cầu "viết lời bài hát" trong phiên demo), và latency trung bình giảm từ 15.4s
+  xuống 8.1s vì hơn nửa số lượt không phải chờ LLM. Đánh đổi: câu trong phạm vi mà STT nghe
+  sai nặng sẽ bị từ chối thay vì để LLM hỏi lại.
 - **Nút thắt còn lại là STT**: chỉ 6/22 câu trong phạm vi được Whisper `small` nghe đủ rõ để
   tra đúng mục, và C trả lời đúng 5/22, gần bằng con số đó. Cần STT tốt hơn (Whisper `medium`
   trên GPU, hoặc STT cloud khi có quota) để tăng tiếp.
@@ -113,7 +127,7 @@ B, C, D, E nằm trong mức dao động này. Các kết luận rút ra từ ch
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Đã kiểm tra: retrieval offline 5/5; pipeline có auto-retrieve 5/5 (mục 4) |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác; cổng chặn đọc câu từ chối cố định, không gọi LLM | Đã kiểm tra: retrieval offline 5/5; benchmark F 5/5; câu demo "lời bài hát", "quay màn hình" có trong `tests/test_grounding.py` |
 | STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Đã ghi nhận bằng micro ở một vài lượt, gồm câu cần hỏi lại rõ hơn |
 | Người dùng ngắt lời | Bot dừng phát âm thanh và nghe câu mới khi `ALLOW_INTERRUPTIONS=true` | Phiên `c02a424c` ghi lượt `interrupted=true` |
 | Provider lỗi 401/429/timeout | Không bịa; báo lỗi provider/key/quota hoặc đề xuất thử lại | Đã kiểm tra theo policy và mã lỗi trong tài liệu |

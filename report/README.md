@@ -11,8 +11,7 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: Chưa tải lên Google Drive. Cần quay và tải video theo ba tình huống bắt buộc;
-repo chưa thể xác nhận quyền xem trước khi người nộp cung cấp link.
+Link video: https://drive.google.com/file/d/11q-jyuFprR6HLAS9BuXUKy5ZJi8kt5_w/view?usp=sharing
 
 Trạng thái live: đã chuyển sang Ollama (`qwen2.5-7b-16k:latest`), Whisper `base`
 và Piper `vi_VN-vais1000-medium`. `voice-agent check --online` xác nhận Ollama
